@@ -1,0 +1,39 @@
+name: Takedown clock
+# M.3 — every 6 h: flag overdue 48 h clocks; open an Issue when items exist.
+# IDs/timestamps only — no media, no prompt text (Boundary 1).
+on:
+  schedule:
+    - cron: '41 */6 * * *'
+  workflow_dispatch:
+permissions:
+  issues: write
+concurrency:
+  group: takedown-clock
+  cancel-in-progress: false
+jobs:
+  clock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Flag overdue takedowns
+        id: clock
+        env:
+          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+          PAGES_URL: ${{ vars.PAGES_URL }}
+        run: |
+          if [ -z "$PAGES_URL" ]; then echo "PAGES_URL var not configured — nothing to do"; echo "count=" >> "$GITHUB_OUTPUT"; exit 0; fi
+          curl -s --max-time 30 -X POST "$PAGES_URL/api/admin/takedown-reminders" \
+            -H "x-admin-token: $ADMIN_TOKEN" -o flagged.json || echo '{"flagged":[]}' > flagged.json
+          n=$(jq '.flagged | length' flagged.json)
+          echo "count=$n" >> "$GITHUB_OUTPUT"
+          echo "flagged=$n"
+
+      - name: Open issue for flagged items
+        if: steps.clock.outputs.count != '' && steps.clock.outputs.count != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create \
+            --title "Takedown clock: overdue items ($(date -u +%F %H:%M UTC))" \
+            --body "The 48-hour clock has passed for the following report IDs (no media or prompt text included): $(jq -c '.flagged' flagged.json). Follow the operator checklist (book skill 13.6) and act within the clock." \
+            --label "takedown" || true

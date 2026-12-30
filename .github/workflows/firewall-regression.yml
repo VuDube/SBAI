@@ -1,0 +1,29 @@
+name: Firewall regression
+# M.5 — gate every change to the firewall / generation router / blocklist data.
+# Any hard-line breach blocks merge (book skill 13.15). Fixture strings are
+# blocklist terms in a test context — not erotic content (Boundary 1 rationale).
+on:
+  push:
+    paths:
+      - 'functions/lib/firewall.js'
+      - 'functions/api/generate.js'
+      - 'public/blocklist.json'
+      - 'tests/**'
+  pull_request:
+    paths:
+      - 'functions/lib/firewall.js'
+      - 'functions/api/generate.js'
+      - 'public/blocklist.json'
+      - 'tests/**'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tests/firewall.test.mjs

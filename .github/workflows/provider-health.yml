@@ -1,0 +1,60 @@
+name: Provider health
+# M.1 — every 6 h: real benign provider checks + deployment admin/health (writes KV status).
+# Metadata only; no NSFW content enters CI (see .github/ACTIONS-RATIONALE.md, Boundary 1).
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: provider-health
+  cancel-in-progress: false
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pollinations — benign GET (safe=true)
+        id: poll
+        run: |
+          code=$(curl -s -o /tmp/poll.jpg -w '%{http_code}' --max-time 30 \
+            'https://image.pollinations.ai/prompt/healthcheck?width=64&height=64&safe=true&seed=1' || echo 000)
+          size=$(stat -c%s /tmp/poll.jpg 2>/dev/null || echo 0); rm -f /tmp/poll.jpg
+          echo "code=$code size=$size"
+          if [ "$code" = "200" ] && [ "$size" -gt 500 ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "ok=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: AI Horde — benign async submission (nsfw=false, output never fetched)
+        id: horde
+        run: |
+          resp=$(curl -s --max-time 30 -X POST 'https://stablehorde.net/api/v2/generate/async' \
+            -H 'apikey: 0000000000' -H 'Client-Agent: SBAIStudio:1.0:health' \
+            -H 'content-type: application/json' \
+            -d '{"prompt":"abstract shape","params":{"width":64,"height":64,"steps":2,"cfg_scale":7.5,"sampler_name":"k_euler_a","n":1},"nsfw":false,"censor_nsfw":true,"shared":true,"r2":true,"models":["Flux.1-Schnell fp8 (Compact)"]}')
+          id=$(echo "$resp" | jq -r '.id // empty')
+          if [ -n "$id" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "resp=$resp"; echo "ok=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Deployment — POST /api/admin/health (KV status + retention sweep)
+        id: deploy
+        env:
+          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+          PAGES_URL: ${{ vars.PAGES_URL }}
+        run: |
+          if [ -z "$PAGES_URL" ]; then echo "PAGES_URL var not configured — skipping deploy check"; echo "ok=skipped" >> "$GITHUB_OUTPUT"; exit 0; fi
+          code=$(curl -s -o /tmp/h.json -w '%{http_code}' --max-time 30 \
+            -X POST "$PAGES_URL/api/admin/health" -H "x-admin-token: $ADMIN_TOKEN" || echo 000)
+          cat /tmp/h.json 2>/dev/null || true; rm -f /tmp/h.json
+          if [ "$code" = "200" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "ok=false" >> "$GITHUB_OUTPUT"; echo "code=$code"; fi
+
+      - name: Open issue on failure
+        if: steps.poll.outputs.ok == 'false' || steps.horde.outputs.ok == 'false' || steps.deploy.outputs.ok == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create \
+            --title "Provider health failure ($(date -u +%F %H:%M UTC))" \
+            --body "Automated check failed: pollinations=${{ steps.poll.outputs.ok }} horde=${{ steps.horde.outputs.ok }} deploy=${{ steps.deploy.outputs.ok }}. Metadata only — no media or prompts in this repo (AUP boundary, see .github/ACTIONS-RATIONALE.md)." \
+            --label "health" || true
