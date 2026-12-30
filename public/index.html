@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SBAI Studio</title>
+  <meta name="description" content="Seduced by AI Studio — the zero-cost, compliance-first AI image studio that installs like an app. Adults only (18+).">
+  <meta name="theme-color" content="#0d0d0d">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+</head>
+<body>
+  <div id="app">
+
+    <header class="topbar">
+      <div class="brand">SBAI<span>Studio</span></div>
+      <div class="mode-toggle" role="group" aria-label="Content mode">
+        <button id="mode-clean" class="mode-btn active" type="button">Clean</button>
+        <button id="mode-adult" class="mode-btn" type="button">Adult 18+</button>
+      </div>
+    </header>
+
+    <main id="main">
+
+      <!-- CREATE -->
+      <section class="view" id="view-create">
+        <label class="field-label" for="prompt">Describe the scene</label>
+        <textarea id="prompt" rows="4" maxlength="2000"
+          placeholder="e.g. cinematic portrait of an adult persona, editorial lighting, 85mm"></textarea>
+        <div class="hint" id="firewall-hint"></div>
+
+        <div class="field-label">Style</div>
+        <div class="chips" id="style-chips">
+          <button class="chip active" data-style="photoreal" type="button">Photoreal</button>
+          <button class="chip" data-style="cinematic" type="button">Cinematic</button>
+          <button class="chip" data-style="anime" type="button">Anime</button>
+          <button class="chip" data-style="illustrative" type="button">Illustrative</button>
+        </div>
+
+        <div class="field-label">Aspect</div>
+        <div class="chips" id="aspect-chips">
+          <button class="chip active" data-aspect="1:1" type="button">1:1</button>
+          <button class="chip" data-aspect="4:5" type="button">4:5</button>
+          <button class="chip" data-aspect="9:16" type="button">9:16</button>
+          <button class="chip" data-aspect="16:9" type="button">16:9</button>
+        </div>
+
+        <div class="field-label">Speed</div>
+        <div class="chips" id="provider-chips">
+          <button class="chip active" data-provider="auto" type="button">Auto</button>
+          <button class="chip" data-provider="pollinations" type="button">Fast</button>
+          <button class="chip" data-provider="horde" type="button">Quality (queue)</button>
+        </div>
+
+        <button class="linkish" id="advanced-toggle" type="button">Advanced options</button>
+        <div class="advanced hidden" id="advanced">
+          <label class="field-label" for="negative">Negative prompt</label>
+          <input id="negative" type="text" placeholder="things to avoid">
+          <label class="field-label" for="seed">Seed <span class="muted">(blank = random)</span></label>
+          <input id="seed" type="number" min="0" max="999999999" inputmode="numeric">
+          <label class="field-label">Quality (queue) steps: <span id="steps-val">25</span></label>
+          <input id="steps" type="range" min="10" max="50" value="25">
+        </div>
+
+        <button class="primary" id="generate" type="button">Generate</button>
+
+        <div class="progress card hidden" id="progress-card">
+          <div class="skeleton"></div>
+          <div class="progress-copy">
+            <div id="progress-state">Starting…</div>
+            <div class="muted" id="progress-eta"></div>
+          </div>
+          <button class="ghost" id="cancel" type="button">Cancel</button>
+        </div>
+
+        <div class="result card hidden" id="result-card">
+          <img id="result-img" alt="Generated result">
+          <div class="result-meta muted" id="result-meta"></div>
+          <div class="row">
+            <button class="ghost" id="dl" type="button">Download</button>
+            <button class="ghost" id="caption" type="button">Copy caption with #AI</button>
+            <button class="ghost" id="regen" type="button">New seed</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- GALLERY -->
+      <section class="view hidden" id="view-gallery">
+        <div class="row spread">
+          <h2>Gallery</h2>
+          <div class="row">
+            <button class="ghost" id="gal-export" type="button">Export</button>
+            <button class="ghost" id="gal-import" type="button">Import</button>
+            <input type="file" id="gal-file" accept="application/json" class="hidden">
+          </div>
+        </div>
+        <div class="muted" id="gallery-empty">Nothing saved yet — generate something first.</div>
+        <div class="grid" id="gallery-grid"></div>
+      </section>
+
+      <!-- PERSONAS -->
+      <section class="view hidden" id="view-personas">
+        <div class="row spread">
+          <h2>Personas</h2>
+          <button class="ghost" id="persona-add" type="button">Add</button>
+        </div>
+        <div class="muted" id="personas-empty">No personas yet. A persona keeps style, seed and boundaries consistent.</div>
+        <div id="persona-list"></div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="view hidden" id="view-settings">
+        <h2>Settings</h2>
+        <div class="card">
+          <div class="field-label">AI Horde key <span class="muted">(optional, free account)</span></div>
+          <input id="horde-key" type="password" placeholder="paste key for faster queue priority">
+          <div class="hint">Stored on this device only. Sent per request, never logged by the server.</div>
+          <label class="check"><input type="checkbox" id="auto-fallback"> After the Fast-mode countdown, continue in Quality (queue)</label>
+        </div>
+        <div class="card">
+          <div class="field-label">Data</div>
+          <div class="row">
+            <button class="ghost" id="export-all" type="button">Export gallery</button>
+            <button class="ghost danger" id="delete-all" type="button">Delete everything</button>
+          </div>
+          <div class="hint">Your media lives in this browser only — it is never stored on any server.</div>
+        </div>
+        <div class="card">
+          <div class="field-label">Install</div>
+          <button class="ghost hidden" id="install-btn" type="button">Install app</button>
+          <div class="hint" id="install-hint">Install from your browser menu (Add to Home Screen).</div>
+        </div>
+        <div class="card">
+          <div class="field-label">Private (on-device)</div>
+          <div class="hint">Runs image generation on this device with WebGPU — planned for the V1 update (multi-GB model download, desktop-class GPU required).</div>
+        </div>
+        <div class="card">
+          <div class="field-label">Honest limits</div>
+          <div class="hint">Results vary — regenerate, change seed, or refine. Video is queue-based, not instant. No system can guarantee an exact result; what is guaranteed: real provider calls, safety gates in every mode, and a takedown-ready record.</div>
+        </div>
+        <div class="card">
+          <div class="field-label">Report</div>
+          <div class="row"><button class="ghost" id="goto-takedown" type="button">Report content / takedown</button></div>
+        </div>
+      </section>
+
+      <!-- TAKEDOWN -->
+      <section class="view hidden" id="view-takedown">
+        <h2>Report / takedown</h2>
+        <p class="muted">Report content that appears to involve you without consent, or anything unlawful. A 48-hour response clock starts when you submit.</p>
+        <label class="field-label" for="td-email">Contact email <span class="muted">(optional)</span></label>
+        <input id="td-email" type="email" autocomplete="email">
+        <label class="field-label" for="td-ref">What should be removed? <span class="muted">(link or description of the reference)</span></label>
+        <input id="td-ref" type="text" required>
+        <label class="field-label" for="td-desc">Details</label>
+        <textarea id="td-desc" rows="4"></textarea>
+        <input id="td-website" type="text" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <button class="primary" id="td-submit" type="button">Submit report</button>
+        <div class="hint" id="td-result"></div>
+      </section>
+
+    </main>
+
+    <nav class="bottomnav" aria-label="Main">
+      <button class="navbtn active" data-nav="create" type="button"><span class="ico">✎</span>Create</button>
+      <button class="navbtn" data-nav="gallery" type="button"><span class="ico">▤</span>Gallery</button>
+      <button class="navbtn" data-nav="personas" type="button"><span class="ico">☺</span>Personas</button>
+      <button class="navbtn" data-nav="settings" type="button"><span class="ico">⚙</span>Settings</button>
+    </nav>
+  </div>
+
+  <!-- Age gate -->
+  <div class="modal hidden" id="modal-age">
+    <div class="sheet card">
+      <h2>Adults only (18+)</h2>
+      <p>This studio is for verified adults. It generates AI imagery of fictional adult characters and is labeled as AI-generated everywhere it exports.</p>
+      <label class="field-label" for="jurisdiction">Your country/region <span class="muted">(for your own records)</span></label>
+      <input id="jurisdiction" type="text" placeholder="e.g. United Kingdom">
+      <button class="primary" id="age-confirm" type="button">I am 18 or older — Enter</button>
+      <button class="ghost" id="age-exit" type="button">Exit</button>
+      <div class="hint">This is an attestation, not an age check. Subscriber age checks belong to the platforms you publish on.</div>
+    </div>
+  </div>
+
+  <!-- Adult mode attestation -->
+  <div class="modal hidden" id="modal-adult">
+    <div class="sheet card">
+      <h2>Adult mode (18+)</h2>
+      <label class="check"><input type="checkbox" id="att-1"> All subjects are fictional adults (18+), and I have consent for any reference image.</label>
+      <label class="check"><input type="checkbox" id="att-2"> I understand adult media is generated by third-party providers and is never stored on any server — it lives in this browser only.</label>
+      <button class="primary" id="att-confirm" type="button">Enable Adult mode</button>
+      <button class="ghost" id="att-cancel" type="button">Stay in Clean mode</button>
+    </div>
+  </div>
+
+  <!-- Honest limits (first generate) -->
+  <div class="modal hidden" id="modal-honest">
+    <div class="sheet card">
+      <h2>Before your first generation</h2>
+      <p>Generations are real provider calls. <strong>Fast</strong> answers in seconds (one image per 45&nbsp;s). <strong>Quality (queue)</strong> is slower but stronger — you will see your live queue position. Results vary by seed and wording; that is the honest reality of AI imagery on any platform.</p>
+      <button class="primary" id="honest-ok" type="button">Got it</button>
+    </div>
+  </div>
+
+  <!-- Persona editor -->
+  <div class="modal hidden" id="modal-persona">
+    <div class="sheet card">
+      <h2 id="persona-title">Add persona</h2>
+      <label class="field-label" for="p-name">Name</label>
+      <input id="p-name" type="text">
+      <label class="field-label" for="p-age">Adult age <span class="muted">(must be 18+)</span></label>
+      <input id="p-age" type="number" min="18" max="99">
+      <label class="field-label" for="p-tags">Appearance tags <span class="muted">(comma separated)</span></label>
+      <input id="p-tags" type="text">
+      <label class="field-label" for="p-seed">Seed lock <span class="muted">(optional)</span></label>
+      <input id="p-seed" type="number" min="0" max="999999999">
+      <label class="field-label" for="p-bounds">Boundaries</label>
+      <textarea id="p-bounds" rows="2" placeholder="what this persona never does"></textarea>
+      <button class="primary" id="p-save" type="button">Save persona</button>
+      <button class="ghost" id="p-cancel" type="button">Cancel</button>
+    </div>
+  </div>
+
+  <div id="toasts" aria-live="polite"></div>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

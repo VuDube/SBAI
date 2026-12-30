@@ -1,0 +1,11 @@
+{
+  "updated": "2026-12-30",
+  "note": "Seeded from verified live endpoints (see README). Refreshed daily by model-catalog.yml; curated classification preserved, horde_all carries the full live list.",
+  "pollinations": ["sana"],
+  "horde": {
+    "quality": ["Flux.1-Schnell fp8 (Compact)"],
+    "general": ["AlbedoBase XL (SDXL)"],
+    "nsfw": ["WAI-NSFW-illustrious-SDXL", "Grapefruit Hentai", "AbyssOrangeMix-AfterDark"]
+  },
+  "horde_all": ["Flux.1-Schnell fp8 (Compact)", "AlbedoBase XL (SDXL)", "WAI-NSFW-illustrious-SDXL", "Grapefruit Hentai", "AbyssOrangeMix-AfterDark"]
+}
