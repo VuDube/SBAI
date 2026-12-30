@@ -1,0 +1,8 @@
+# Static asset response headers (does NOT apply to Function responses — those set
+# headers in code via functions/api/_middleware.js).
+# Origins are the verified provider set (brief Part E / Appendix Q).
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Content-Security-Policy: default-src 'self'; img-src 'self' data: blob: https://image.pollinations.ai; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; frame-ancestors 'none'

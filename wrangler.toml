@@ -1,0 +1,7 @@
+name = "sbai-studio"
+compatibility_date = "2026-12-30"
+pages_build_output_dir = "public"
+
+# Bindings (D1 `DB`, KV `KV`) and environment variables are configured in the
+# Cloudflare dashboard: Pages project → Settings → Bindings / Variables.
+# (A redeploy is required after adding bindings — see README deployment runbook.)

@@ -1,0 +1,11 @@
+{
+  "name": "sbai-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Seduced by AI Studio — zero-cost, compliance-first PWA on Cloudflare Pages Functions.",
+  "scripts": {
+    "test": "node tests/firewall.test.mjs",
+    "icons": "python3 scripts/make_icons.py"
+  }
+}

@@ -1,0 +1,10 @@
+# Local development only (wrangler pages dev). NEVER commit .dev.vars.
+# In production, set these in the Cloudflare dashboard: Pages project → Settings → Variables.
+
+ADMIN_TOKEN=change-me-to-32-plus-random-chars
+IP_SALT=change-me-random
+AUDIT_RAW_TEXT=off
+AI_HORDE_KEY=
+HF_TOKEN=
+GH_TOKEN=
+GITHUB_REPO=
